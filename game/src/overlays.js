@@ -42,11 +42,11 @@ function drawMenu(ctx) {
   ctx.fillText('Two near-identical pictures. ' + SCENES.length + ' scenes · ' + TOTAL_DIFFS +
     ' differences · click either picture to mark one.', STAGE_W / 2, 202);
   const totalStars = game.progress.stars.reduce((a, b) => a + b, 0);
-  ctx.font = 'bold 15px ' + FONT;
-  ctx.fillStyle = '#b8a9e8';
-  ctx.fillText('Stars earned ' + totalStars + ' of ' + SCENES.length * 3 +
-    ' · Best run ' + game.progress.bestTotal + ' pts · Wrong clicks cost 5s and a heart · H = hint, Z = magnifier',
-    STAGE_W / 2, 228);
+  ctx.font = '900 16px ' + FONT;
+  ctx.fillStyle = COLORS.gold;
+  ctx.fillText('★ ' + totalStars + ' / ' + SCENES.length * 3 + ' STARS   ·   BEST TOTAL ' +
+    game.progress.bestTotal + ' PTS   ·   ' + game.progress.unlocked + ' / ' + SCENES.length +
+    ' SCENES UNLOCKED   ·   5 → 12 DIFFS PER SCENE', STAGE_W / 2, 228);
 
   SCENES.forEach((scene, i) => {
     const col = i % 4;
@@ -66,23 +66,36 @@ function drawMenu(ctx) {
     ctx.fillText('SCENE ' + (i + 1) + ' · ' + scene.difficulty.toUpperCase(), x + 14, y + 26);
     ctx.font = '900 ' + (scene.name.length > 16 ? 17 : 21) + 'px ' + FONT;
     ctx.fillStyle = unlocked ? COLORS.paper : '#8d7fc0';
-    ctx.fillText(scene.name, x + 14, y + 54);
-    ctx.font = 'bold 14px ' + FONT;
+    ctx.fillText(scene.name, x + 14, y + 52);
+    ctx.font = 'bold 12px ' + FONT;
+    ctx.fillStyle = '#9d8fd0';
+    ctx.fillText(scene.sub, x + 14, y + 70);
+    ctx.font = '900 15px ' + FONT;
+    ctx.fillStyle = COLORS.teal;
+    ctx.fillText(scene.diffs + ' differences', x + 14, y + 88);
+    ctx.font = 'bold 13px ' + FONT;
     ctx.fillStyle = '#b8a9e8';
-    ctx.fillText(scene.diffs + ' differences · ' + formatClock(scene.time), x + 14, y + 80);
-    ctx.fillText('Par ' + formatClock(scene.par) + ' · ' + scene.hints + ' hints', x + 14, y + 101);
+    ctx.fillText(formatClock(scene.time) + ' · par ' + formatClock(scene.par) + ' · ' + scene.hints + ' hints', x + 14, y + 102);
+    // Difficulty ramp bar along the card foot: diffs out of the 12 finale.
+    rr(ctx, x + 14, y + 134, 172, 5, 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fill();
+    rr(ctx, x + 14, y + 134, 172 * scene.diffs / 12, 5, 2);
+    ctx.fillStyle = scene.diffs <= 6 ? COLORS.good : scene.diffs <= 9 ? COLORS.gold : COLORS.coral;
+    ctx.fill();
     if (unlocked) {
-      for (let s = 0; s < 3; s++) star(ctx, x + 28 + s * 34, y + 122, 13, s < game.progress.stars[i]);
+      for (let s = 0; s < 3; s++) star(ctx, x + 28 + s * 34, y + 121, 11, s < game.progress.stars[i]);
       ctx.font = '900 14px ' + FONT;
       ctx.fillStyle = COLORS.good;
-      ctx.fillText('PLAY ▶', x + 132, y + 124);
+      ctx.fillText('PLAY ▶', x + 132, y + 122);
       game.buttons.push({ x, y, w: 200, h: 142, action: 'scene:' + i });
     } else {
-      label(ctx, '🔒', x + 100, y + 120, 26, COLORS.paper);
-      ctx.font = 'bold 13px ' + FONT;
+      label(ctx, '🔒 LOCKED', x + 100, y + 118, 16, COLORS.gold);
+      ctx.font = 'bold 11px ' + FONT;
       ctx.textAlign = 'center';
       ctx.fillStyle = '#8d7fc0';
-      ctx.fillText('clear scene ' + i + ' first', x + 100, y + 140 - 4);
+      ctx.fillText('clear scene ' + i + ' to unlock', x + 100, y + 130);
+      ctx.textAlign = 'left';
     }
   });
 }

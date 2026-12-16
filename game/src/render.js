@@ -16,10 +16,10 @@ function panelOrigin(panel) {
   return panel === 0 ? PANEL_LEFT_X : PANEL_RIGHT_X;
 }
 
-function drawMarker(ctx, diff, now) {
+function drawMarker(ctx, diff, now, index) {
   const pop = diff.pop > 0 && diff.pop < 1 ? diff.pop : 1;
   const ease = 1 + Math.sin(pop * Math.PI) * 0.45;
-  const r = 30 * ease;
+  const r = 26 * ease;
   circle(ctx, diff.x, diff.y, r);
   ctx.fillStyle = 'rgba(55,214,122,0.18)';
   ctx.fill();
@@ -30,16 +30,16 @@ function drawMarker(ctx, diff, now) {
   ctx.strokeStyle = COLORS.good;
   ctx.lineWidth = 3.5;
   ctx.stroke();
-  // Check badge at the ring's shoulder.
-  const bx = diff.x + r * 0.72;
-  const by = diff.y - r * 0.72;
+  // Numbered badge at the ring's shoulder: found 1..n at a glance.
+  const bx = Math.min(PANEL_W - 15, Math.max(15, diff.x + r * 0.72));
+  const by = Math.min(PANEL_H - 15, Math.max(15, diff.y - r * 0.72));
   circle(ctx, bx, by, 13);
   ctx.fillStyle = COLORS.good;
   ctx.fill();
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 2.5;
   ctx.stroke();
-  label(ctx, '✓', bx, by + 1, 16, '#ffffff');
+  label(ctx, String((index || 0) + 1), bx, by + 1, 15, '#0d3b21');
   void now;
 }
 
@@ -59,8 +59,9 @@ function drawPanel(ctx, panel, props, title, now) {
   ctx.clip();
   ctx.translate(ox, PANEL_Y);
   drawPicture(ctx, game.scene, props);
+  let foundOrdinal = 0;
   for (const diff of game.diffs) {
-    if (diff.found) drawMarker(ctx, diff, now);
+    if (diff.found) drawMarker(ctx, diff, now, foundOrdinal++);
   }
   if (game.hintPulse) {
     const t = game.hintPulse.t;
@@ -92,9 +93,12 @@ function drawPanel(ctx, panel, props, title, now) {
     ctx.textAlign = 'center';
     ctx.lineWidth = 5;
     ctx.strokeStyle = 'rgba(20,12,40,0.85)';
-    ctx.strokeText(f.text, f.x, f.y);
+    // Clamp inside the panel so a score floater never clips at an edge.
+    const fx = Math.min(PANEL_W - 52, Math.max(52, f.x));
+    const fy = Math.min(PANEL_H - 24, Math.max(30, f.y));
+    ctx.strokeText(f.text, fx, fy);
     ctx.fillStyle = f.color;
-    ctx.fillText(f.text, f.x, f.y);
+    ctx.fillText(f.text, fx, fy);
     ctx.globalAlpha = 1;
   }
   ctx.restore();
@@ -133,8 +137,9 @@ function drawMagnifier(ctx) {
   ctx.scale(zoom, zoom);
   ctx.translate(-localX, -localY);
   drawPicture(ctx, game.scene, panel === 0 ? game.left : game.right);
+  let lensOrdinal = 0;
   for (const diff of game.diffs) {
-    if (diff.found) drawMarker(ctx, diff, 0);
+    if (diff.found) drawMarker(ctx, diff, 0, lensOrdinal++);
   }
   ctx.restore();
   circle(ctx, mx, my, lensR);
@@ -145,7 +150,22 @@ function drawMagnifier(ctx) {
   ctx.strokeStyle = 'rgba(255,247,232,0.8)';
   ctx.lineWidth = 2;
   ctx.stroke();
-  label(ctx, '1.9x', mx, my + lensR - 16, 15, COLORS.paper);
+  // Labelled pill so the lens reads as a named system, not a glitch.
+  const pillY = Math.min(STAGE_H - 132, my + lensR - 14);
+  rr(ctx, mx - 74, pillY - 14, 148, 28, 14);
+  ctx.fillStyle = 'rgba(20,12,40,0.92)';
+  ctx.fill();
+  ctx.strokeStyle = COLORS.teal;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  label(ctx, '🔍 MAGNIFIER 1.9x', mx, pillY + 1, 15, COLORS.paper);
+  // Crosshair at the exact inspected point.
+  ctx.strokeStyle = 'rgba(46,196,182,0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(mx - 14, my); ctx.lineTo(mx + 14, my);
+  ctx.moveTo(mx, my - 14); ctx.lineTo(mx, my + 14);
+  ctx.stroke();
 }
 
 export function drawFrame(ctx, now) {
